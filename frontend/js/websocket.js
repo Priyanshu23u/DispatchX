@@ -1,3 +1,7 @@
+// 🔧 Change this to your Render backend URL when deploying
+const BACKEND_URL = "http://localhost:8080";
+const WS_URL = BACKEND_URL.replace(/^http/, "ws");
+
 let socket;
 
 function startTracking() {
@@ -8,7 +12,7 @@ function startTracking() {
         return;
     }
 
-    socket = new WebSocket(`ws://localhost:8080/ws/location/${orderId}`);
+    socket = new WebSocket(`${WS_URL}/ws/location/${orderId}`);
 
     // 🔥 Receive updates (for customer)
     socket.onmessage = function(event) {
@@ -26,7 +30,7 @@ function startTracking() {
         };
 
         // send to backend API
-        fetch("http://localhost:8080/tracking/update", {
+        fetch(`${BACKEND_URL}/tracking/update`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"

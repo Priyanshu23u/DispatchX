@@ -1,3 +1,6 @@
+// 🔧 Change this to your Render backend URL when deploying
+const BACKEND_URL = "http://localhost:8080";
+
 function startDriving() {
 
     const orderId = document.getElementById("orderId").value; // ✅ FIX
@@ -27,7 +30,7 @@ function startDriving() {
 
         console.log("Sending:", payload);
 
-        fetch("http://localhost:8080/tracking/update", {
+        fetch(`${BACKEND_URL}/tracking/update`, {
             method: "POST",
             headers: {
                 "Content-Type": "application/json"

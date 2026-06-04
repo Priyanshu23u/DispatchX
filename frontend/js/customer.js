@@ -1,3 +1,7 @@
+// 🔧 Change this to your Render backend URL when deploying
+const BACKEND_URL = "http://localhost:8080";
+const WS_URL = BACKEND_URL.replace(/^http/, "ws");
+
 let map, driverMarker, routeLine;
 let lastPos = null;
 
@@ -36,7 +40,7 @@ async function trackOrder() {
     // create + assign
     const orderId = "ORD" + Date.now();
     const res = await fetch(
-      `http://localhost:8080/order/create?orderId=${orderId}&lat=${c.lat}&lng=${c.lng}`,
+      `${BACKEND_URL}/order/create?orderId=${orderId}&lat=${c.lat}&lng=${c.lng}`,
       { method: "POST" }
     );
     const order = await res.json();
@@ -52,7 +56,7 @@ async function trackOrder() {
 
     routeLine = L.polyline([], { weight: 4 }).addTo(map);
 
-    const socket = new WebSocket(`ws://localhost:8080/ws/location/${orderId}`);
+    const socket = new WebSocket(`${WS_URL}/ws/location/${orderId}`);
 
     socket.onmessage = (e) => {
       const d = JSON.parse(e.data);
