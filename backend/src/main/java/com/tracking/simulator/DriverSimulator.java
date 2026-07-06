@@ -26,8 +26,8 @@ public class DriverSimulator {
             TrackingService trackingService,
             ActiveRouteManager activeRouteManager,
             LocationWebSocketHandler webSocketHandler,
-            ObjectMapper objectMapper
-    ) {
+            ObjectMapper objectMapper) {
+
         this.trackingService = trackingService;
         this.activeRouteManager = activeRouteManager;
         this.webSocketHandler = webSocketHandler;
@@ -36,14 +36,15 @@ public class DriverSimulator {
 
     @PostConstruct
     public void init() {
-        System.out.println("Driver Simulator Started...");
+        System.out.println("[SIMULATOR] Driver simulator started");
     }
 
     @Scheduled(fixedRate = 1000)
     public void simulateDrivers() {
 
         Iterator<Map.Entry<String, DriverRoute>> iterator =
-                activeRouteManager.getAllRoutes()
+                activeRouteManager
+                        .getInternalMap()
                         .entrySet()
                         .iterator();
 
@@ -53,8 +54,12 @@ public class DriverSimulator {
 
             if (route.isCompleted()) {
 
+                trackingService.releaseDriver(
+                        route.getDriverId()
+                );
+
                 System.out.println(
-                        "Delivery Completed : "
+                        "[SIMULATOR] Delivery completed : "
                                 + route.getOrderId()
                 );
 
@@ -63,41 +68,28 @@ public class DriverSimulator {
                 continue;
             }
 
-            LocationPoint point =
-                    route.nextPoint();
+            LocationPoint point = route.nextPoint();
 
-            if (point == null)
+            if (point == null) {
                 continue;
+            }
 
-            LocationUpdate update =
-                    new LocationUpdate();
+            LocationUpdate update = new LocationUpdate();
 
-            update.setOrderId(
-                    route.getOrderId()
-            );
-
-            update.setDriverId(
-                    route.getDriverId()
-            );
-
-            update.setLat(
-                    point.getLatitude()
-            );
-
-            update.setLng(
-                    point.getLongitude()
-            );
+            update.setOrderId(route.getOrderId());
+            update.setDriverId(route.getDriverId());
+            update.setLat(point.getLatitude());
+            update.setLng(point.getLongitude());
 
             trackingService.updateLocation(update);
 
             try {
 
                 String json =
-                        objectMapper
-                                .writeValueAsString(update);
+                        objectMapper.writeValueAsString(update);
 
                 webSocketHandler.broadcast(
-                        update.getOrderId(),
+                        route.getOrderId(),
                         json
                 );
 
@@ -108,18 +100,14 @@ public class DriverSimulator {
             }
 
             System.out.println(
-                    "Order : "
-                            + route.getOrderId()
-                            + "  Driver : "
+                    "[SIMULATOR] Driver "
                             + route.getDriverId()
-                            + "  Location : "
+                            + " -> ("
                             + point.getLatitude()
                             + ", "
                             + point.getLongitude()
+                            + ")"
             );
-
         }
-
     }
-
 }
