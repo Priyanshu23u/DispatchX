@@ -6,10 +6,6 @@ import com.tracking.model.LocationPoint;
 import com.tracking.model.LocationUpdate;
 import com.tracking.model.OrderStatus;
 import com.tracking.repository.OrderRepository;
-
-import main.java.com.tracking.service.ActiveRouteManager;
-import main.java.com.tracking.service.RouteService;
-
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -17,95 +13,85 @@ import java.util.List;
 @Service
 public class OrderService {
 
-    private final OrderRepository repo;
+    private final OrderRepository repository;
     private final TrackingService trackingService;
     private final RouteService routeService;
     private final ActiveRouteManager activeRouteManager;
 
     public OrderService(
-            OrderRepository repo,
+            OrderRepository repository,
             TrackingService trackingService,
             RouteService routeService,
-            ActiveRouteManager activeRouteManager
-    ) {
-        this.repo = repo;
+            ActiveRouteManager activeRouteManager) {
+
+        this.repository = repository;
         this.trackingService = trackingService;
         this.routeService = routeService;
         this.activeRouteManager = activeRouteManager;
     }
 
-    /**
-     * Creates an order, assigns the nearest driver,
-     * generates a route and registers it for simulation.
-     */
     public OrderEntity createAndAssign(
-        String orderId,
-        double customerLat,
-        double customerLng) {
+            String orderId,
+            double pickupLat,
+            double pickupLng,
+            double deliveryLat,
+            double deliveryLng) {
 
-    if (orderId == null || orderId.isBlank()) {
-        throw new IllegalArgumentException(
-                "Order id cannot be empty."
-        );
+        validateCoordinates(pickupLat, pickupLng);
+        validateCoordinates(deliveryLat, deliveryLng);
+
+        if (repository.existsById(orderId)) {
+            throw new IllegalArgumentException(
+                    "Order already exists : " + orderId);
+        }
+
+        LocationUpdate driver =
+                trackingService.assignNearestDriver(
+                        pickupLat,
+                        pickupLng);
+
+        if (driver == null) {
+            throw new IllegalStateException(
+                    "No available driver found.");
+        }
+
+        List<LocationPoint> route =
+                routeService.generateRoute(
+                        pickupLat,
+                        pickupLng,
+                        deliveryLat,
+                        deliveryLng);
+
+        DriverRoute driverRoute =
+                new DriverRoute(
+                        orderId,
+                        driver.getDriverId(),
+                        route);
+
+        activeRouteManager.addRoute(driverRoute);
+
+        OrderEntity order = new OrderEntity();
+
+        order.setOrderId(orderId);
+        order.setDriverId(driver.getDriverId());
+
+        order.setPickupLat(pickupLat);
+        order.setPickupLng(pickupLng);
+
+        order.setDeliveryLat(deliveryLat);
+        order.setDeliveryLng(deliveryLng);
+
+        order.setStatus(OrderStatus.ASSIGNED);
+
+        return repository.save(order);
     }
-
-    if (repo.existsById(orderId)) {
-        throw new IllegalArgumentException(
-                "Order already exists : " + orderId
-        );
-    }
-
-    validateCoordinates(customerLat, customerLng);
-
-    LocationUpdate nearest =
-            trackingService.assignNearestDriver(
-                    customerLat,
-                    customerLng
-            );
-
-    if (nearest == null) {
-        throw new IllegalStateException(
-                "No available driver found."
-        );
-    }
-
-    List<LocationPoint> route =
-            routeService.generateRoute(
-                    nearest.getLat(),
-                    nearest.getLng(),
-                    customerLat,
-                    customerLng
-            );
-
-    DriverRoute driverRoute =
-            new DriverRoute(
-                    orderId,
-                    nearest.getDriverId(),
-                    route
-            );
-
-    activeRouteManager.addRoute(driverRoute);
-
-    System.out.println(
-            "[ORDER] Assigned driver "
-                    + nearest.getDriverId()
-                    + " to order "
-                    + orderId
-    );
-
-    OrderEntity order = new OrderEntity();
-
-    order.setOrderId(orderId);
-    order.setCustomerLat(customerLat);
-    order.setCustomerLng(customerLng);
-    order.setDriverId(nearest.getDriverId());
-    order.setStatus(OrderStatus.ASSIGNED);
-
-    return repo.save(order);
-}
 
     public OrderEntity get(String orderId) {
-        return repo.findById(orderId).orElse(null);
+        return repository.findById(orderId).orElse(null);
+    }
+
+    public List<OrderEntity> getAll() {
+        return repository.findAll();
     }
 
     public OrderEntity updateStatus(
@@ -120,34 +106,28 @@ public class OrderService {
 
         order.setStatus(status);
 
-        return repo.save(order);
-    }
-
-    public boolean exists(String orderId) {
-        return repo.existsById(orderId);
+        return repository.save(order);
     }
 
     public void delete(String orderId) {
 
-        if (repo.existsById(orderId)) {
-            repo.deleteById(orderId);
-        }
+        activeRouteManager.removeRoute(orderId);
+
+        repository.deleteById(orderId);
     }
 
     private void validateCoordinates(
-        double lat,
-        double lng) {
+            double latitude,
+            double longitude) {
 
-    if (lat < -90 || lat > 90) {
-        throw new IllegalArgumentException(
-                "Invalid latitude : " + lat
-        );
-    }
+        if (latitude < -90 || latitude > 90) {
+            throw new IllegalArgumentException(
+                    "Invalid latitude : " + latitude);
+        }
 
-    if (lng < -180 || lng > 180) {
-        throw new IllegalArgumentException(
-                "Invalid longitude : " + lng
-        );
+        if (longitude < -180 || longitude > 180) {
+            throw new IllegalArgumentException(
+                    "Invalid longitude : " + longitude);
+        }
     }
-}
 }
