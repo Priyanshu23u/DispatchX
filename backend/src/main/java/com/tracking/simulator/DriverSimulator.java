@@ -82,6 +82,12 @@ public class DriverSimulator {
             update.setLng(point.getLongitude());
 
             trackingService.updateLocation(update);
+            System.out.printf(
+        "[ROUTE] Order=%s Progress=%.2f%% Remaining=%d%n",
+        route.getOrderId(),
+        route.getCompletionPercentage(),
+        route.getRemainingSteps()
+);
 
             try {
 

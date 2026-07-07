@@ -10,8 +10,18 @@ import java.util.List;
 public class RouteService {
 
     /**
-     * Creates a straight-line route between two GPS points.
-     * Later this implementation will be replaced with OSRM.
+     * Number of simulated GPS points.
+     */
+    private static final int DEFAULT_POINTS = 150;
+
+    /**
+     * Generates a route.
+     *
+     * Current implementation:
+     * Linear interpolation.
+     *
+     * Future implementation:
+     * OSRM.
      */
     public List<LocationPoint> generateRoute(
             double startLat,
@@ -19,27 +29,62 @@ public class RouteService {
             double endLat,
             double endLng) {
 
-        int totalPoints = 150;
+        validate(startLat, startLng);
+        validate(endLat, endLng);
 
-        List<LocationPoint> route = new ArrayList<>();
+        return generateInterpolatedRoute(
+                startLat,
+                startLng,
+                endLat,
+                endLng
+        );
+    }
+
+    /**
+     * Current routing implementation.
+     */
+    private List<LocationPoint> generateInterpolatedRoute(
+            double startLat,
+            double startLng,
+            double endLat,
+            double endLng) {
+
+        List<LocationPoint> route =
+                new ArrayList<>(DEFAULT_POINTS + 1);
 
         double latStep =
-                (endLat - startLat) / totalPoints;
+                (endLat - startLat) / DEFAULT_POINTS;
 
         double lngStep =
-                (endLng - startLng) / totalPoints;
+                (endLng - startLng) / DEFAULT_POINTS;
 
-        for (int i = 0; i <= totalPoints; i++) {
+        for (int i = 0; i <= DEFAULT_POINTS; i++) {
 
-            double lat =
-                    startLat + i * latStep;
-
-            double lng =
-                    startLng + i * lngStep;
-
-            route.add(new LocationPoint(lat, lng));
+            route.add(
+                    new LocationPoint(
+                            startLat + i * latStep,
+                            startLng + i * lngStep
+                    )
+            );
         }
 
         return route;
+    }
+
+    private void validate(
+            double lat,
+            double lng) {
+
+        if (lat < -90 || lat > 90) {
+            throw new IllegalArgumentException(
+                    "Invalid latitude : " + lat
+            );
+        }
+
+        if (lng < -180 || lng > 180) {
+            throw new IllegalArgumentException(
+                    "Invalid longitude : " + lng
+            );
+        }
     }
 }

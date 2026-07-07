@@ -5,9 +5,11 @@ import java.io.Serializable;
 public class LocationUpdate implements Serializable {
 
     private String orderId;
+
     private String driverId;
 
     private double lat;
+
     private double lng;
 
     private DriverState driverState = DriverState.AVAILABLE;
@@ -56,20 +58,21 @@ public class LocationUpdate implements Serializable {
     }
 
     /**
-     * Backward compatibility with existing code.
+     * Backward compatibility.
      */
     public boolean isAvailable() {
         return driverState == DriverState.AVAILABLE;
     }
 
     /**
-     * Backward compatibility with existing code.
+     * Backward compatibility.
      */
     public void setAvailable(boolean available) {
 
-        this.driverState = available
-                ? DriverState.AVAILABLE
-                : DriverState.ASSIGNED;
+        this.driverState =
+                available
+                        ? DriverState.AVAILABLE
+                        : DriverState.ASSIGNED;
     }
 
     @Override

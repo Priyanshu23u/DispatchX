@@ -6,6 +6,10 @@ import com.tracking.model.LocationPoint;
 import com.tracking.model.LocationUpdate;
 import com.tracking.model.OrderStatus;
 import com.tracking.repository.OrderRepository;
+
+import main.java.com.tracking.service.ActiveRouteManager;
+import main.java.com.tracking.service.RouteService;
+
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -35,75 +39,70 @@ public class OrderService {
      * generates a route and registers it for simulation.
      */
     public OrderEntity createAndAssign(
-            String orderId,
-            double customerLat,
-            double customerLng) {
+        String orderId,
+        double customerLat,
+        double customerLng) {
 
-        // Validate Order Id
-        if (orderId == null || orderId.isBlank()) {
-            throw new IllegalArgumentException("Order id cannot be empty.");
-        }
-
-        // Prevent duplicate orders
-        if (repo.existsById(orderId)) {
-            throw new IllegalArgumentException(
-                    "Order already exists : " + orderId
-            );
-        }
-
-        // Validate coordinates
-        validateCoordinates(customerLat, customerLng);
-
-        // Find nearest available driver
-        LocationUpdate nearest =
-                trackingService.assignNearestDriver(
-                        customerLat,
-                        customerLng
-                );
-
-        if (nearest == null) {
-            throw new IllegalStateException(
-                    "No available driver found."
-            );
-        }
-
-        // Generate driver route
-        List<LocationPoint> route =
-                routeService.generateRoute(
-                        nearest.getLat(),
-                        nearest.getLng(),
-                        customerLat,
-                        customerLng
-                );
-
-        DriverRoute driverRoute =
-                new DriverRoute(
-                        orderId,
-                        nearest.getDriverId(),
-                        route
-                );
-
-        // Register active delivery
-        activeRouteManager.addRoute(driverRoute);
-
-        System.out.println(
-                "[ORDER] Order "
-                        + orderId
-                        + " assigned to driver "
-                        + nearest.getDriverId()
+    if (orderId == null || orderId.isBlank()) {
+        throw new IllegalArgumentException(
+                "Order id cannot be empty."
         );
-
-        // Persist order
-        OrderEntity order = new OrderEntity();
-
-        order.setOrderId(orderId);
-        order.setCustomerLat(customerLat);
-        order.setCustomerLng(customerLng);
-        order.setDriverId(nearest.getDriverId());
-        order.setStatus(OrderStatus.ASSIGNED);
-
-        return repo.save(order);
     }
+
+    if (repo.existsById(orderId)) {
+        throw new IllegalArgumentException(
+                "Order already exists : " + orderId
+        );
+    }
+
+    validateCoordinates(customerLat, customerLng);
+
+    LocationUpdate nearest =
+            trackingService.assignNearestDriver(
+                    customerLat,
+                    customerLng
+            );
+
+    if (nearest == null) {
+        throw new IllegalStateException(
+                "No available driver found."
+        );
+    }
+
+    List<LocationPoint> route =
+            routeService.generateRoute(
+                    nearest.getLat(),
+                    nearest.getLng(),
+                    customerLat,
+                    customerLng
+            );
+
+    DriverRoute driverRoute =
+            new DriverRoute(
+                    orderId,
+                    nearest.getDriverId(),
+                    route
+            );
+
+    activeRouteManager.addRoute(driverRoute);
+
+    System.out.println(
+            "[ORDER] Assigned driver "
+                    + nearest.getDriverId()
+                    + " to order "
+                    + orderId
+    );
+
+    OrderEntity order = new OrderEntity();
+
+    order.setOrderId(orderId);
+    order.setCustomerLat(customerLat);
+    order.setCustomerLng(customerLng);
+    order.setDriverId(nearest.getDriverId());
+    order.setStatus(OrderStatus.ASSIGNED);
+
+    return repo.save(order);
+}
 
     public OrderEntity get(String orderId) {
         return repo.findById(orderId).orElse(null);
@@ -136,19 +135,19 @@ public class OrderService {
     }
 
     private void validateCoordinates(
-            double lat,
-            double lng) {
+        double lat,
+        double lng) {
 
-        if (lat < -90 || lat > 90) {
-            throw new IllegalArgumentException(
-                    "Invalid latitude : " + lat
-            );
-        }
-
-        if (lng < -180 || lng > 180) {
-            throw new IllegalArgumentException(
-                    "Invalid longitude : " + lng
-            );
-        }
+    if (lat < -90 || lat > 90) {
+        throw new IllegalArgumentException(
+                "Invalid latitude : " + lat
+        );
     }
+
+    if (lng < -180 || lng > 180) {
+        throw new IllegalArgumentException(
+                "Invalid longitude : " + lng
+        );
+    }
+}
 }

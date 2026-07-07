@@ -97,6 +97,32 @@ public class DriverRoute {
     }
 
     /**
+ * Returns progress from 0.0 to 1.0
+ */
+public double getProgress() {
+
+    if (points.isEmpty()) {
+        return 1.0;
+    }
+
+    return (double) currentIndex / points.size();
+}
+
+/**
+ * Remaining distance expressed as remaining route points.
+ */
+public int getRemainingSteps() {
+    return points.size() - currentIndex;
+}
+
+/**
+ * Current travelled steps.
+ */
+public int getCompletedSteps() {
+    return currentIndex;
+}
+
+    /**
      * Returns immutable route.
      */
     public List<LocationPoint> getPoints() {

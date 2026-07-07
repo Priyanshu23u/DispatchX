@@ -16,28 +16,16 @@ public class TrackingService {
         this.redisTemplate = redisTemplate;
     }
 
-    /**
-     * Stores/updates driver's latest location in Redis.
-     */
     public void updateLocation(LocationUpdate update) {
 
-        if (update == null) {
-            return;
-        }
-
-        if (update.getDriverId() == null) {
+        if (update == null || update.getDriverId() == null) {
             return;
         }
 
         redisTemplate.opsForHash()
-                .put("drivers",
-                        update.getDriverId(),
-                        update);
+                .put("drivers", update.getDriverId(), update);
     }
 
-    /**
-     * Marks driver as available again after delivery.
-     */
     public void releaseDriver(String driverId) {
 
         LocationUpdate driver =
@@ -52,14 +40,9 @@ public class TrackingService {
         driver.setDriverState(DriverState.AVAILABLE);
 
         redisTemplate.opsForHash()
-                .put("drivers",
-                        driverId,
-                        driver);
+                .put("drivers", driverId, driver);
     }
 
-    /**
-     * Returns the nearest available driver.
-     */
     public LocationUpdate assignNearestDriver(
             double lat,
             double lng) {
@@ -74,9 +57,9 @@ public class TrackingService {
 
         for (Object obj : drivers.values()) {
 
-            LocationUpdate driver = (LocationUpdate) obj;
+            LocationUpdate driver =
+                    (LocationUpdate) obj;
 
-            // Skip unavailable drivers
             if (driver.getDriverState() != DriverState.AVAILABLE) {
                 continue;
             }
@@ -91,7 +74,6 @@ public class TrackingService {
             if (distance < minDistance) {
 
                 minDistance = distance;
-
                 nearest = driver;
             }
         }
@@ -109,9 +91,6 @@ public class TrackingService {
         return nearest;
     }
 
-    /**
-     * Haversine distance in KM.
-     */
     private double calculateDistance(
             double lat1,
             double lon1,
@@ -121,6 +100,7 @@ public class TrackingService {
         final double R = 6371;
 
         double dLat = Math.toRadians(lat2 - lat1);
+
         double dLon = Math.toRadians(lon2 - lon1);
 
         double a =
