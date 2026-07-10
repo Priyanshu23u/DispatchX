@@ -6,6 +6,8 @@ import com.tracking.model.LocationPoint;
 import com.tracking.model.LocationUpdate;
 import com.tracking.model.OrderStatus;
 import com.tracking.repository.OrderRepository;
+import com.tracking.simulator.DriverSimulationManager;
+import com.tracking.simulator.DriverSimulationTask;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
@@ -16,18 +18,18 @@ public class OrderService {
     private final OrderRepository repository;
     private final TrackingService trackingService;
     private final RouteService routeService;
-    private final ActiveRouteManager activeRouteManager;
+    private final DriverSimulationManager simulationManager;
 
     public OrderService(
             OrderRepository repository,
             TrackingService trackingService,
             RouteService routeService,
-            ActiveRouteManager activeRouteManager) {
+            DriverSimulationManager simulationManager) {
 
         this.repository = repository;
         this.trackingService = trackingService;
         this.routeService = routeService;
-        this.activeRouteManager = activeRouteManager;
+        this.simulationManager = simulationManager;
     }
 
     public OrderEntity createAndAssign(
@@ -68,19 +70,16 @@ public class OrderService {
                         driver.getDriverId(),
                         route);
 
-        activeRouteManager.addRoute(driverRoute);
+        DriverSimulationTask simulationTask = new DriverSimulationTask(driverRoute);
+        simulationManager.start(orderId, simulationTask);
 
         OrderEntity order = new OrderEntity();
-
         order.setOrderId(orderId);
         order.setDriverId(driver.getDriverId());
-
         order.setPickupLat(pickupLat);
         order.setPickupLng(pickupLng);
-
         order.setDeliveryLat(deliveryLat);
         order.setDeliveryLng(deliveryLng);
-
         order.setStatus(OrderStatus.ASSIGNED);
 
         return repository.save(order);
@@ -105,14 +104,11 @@ public class OrderService {
         }
 
         order.setStatus(status);
-
         return repository.save(order);
     }
 
     public void delete(String orderId) {
-
-        activeRouteManager.removeRoute(orderId);
-
+        simulationManager.stop(orderId);
         repository.deleteById(orderId);
     }
 

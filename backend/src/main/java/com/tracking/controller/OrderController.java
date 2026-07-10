@@ -19,9 +19,11 @@ public class OrderController {
     // create + assign
     @PostMapping("/create")
     public OrderEntity create(@RequestParam String orderId,
-                              @RequestParam double lat,
-                              @RequestParam double lng) {
-        return orderService.createAndAssign(orderId, lat, lng);
+                              @RequestParam double pickupLat,
+                              @RequestParam double pickupLng,
+                              @RequestParam double deliveryLat,
+                              @RequestParam double deliveryLng) {
+        return orderService.createAndAssign(orderId, pickupLat, pickupLng, deliveryLat, deliveryLng);
     }
 
     @GetMapping("/{id}")

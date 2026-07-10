@@ -56,6 +56,14 @@ public class DriverSimulationTask {
         return travelledDistanceMeters / elapsedSeconds;
     }
 
+    public LocationPoint getCurrentPoint() {
+        return route.peekCurrentPoint();
+    }
+
+    public boolean completed() {
+        return route.isCompleted();
+    }
+
     public void advance() {
 
         if (route.isCompleted()) {
@@ -79,9 +87,5 @@ public class DriverSimulationTask {
         elapsedSeconds++;
 
         progress.moveNext();
-    }
-
-    public boolean completed() {
-        return route.isCompleted();
     }
 }

@@ -16,6 +16,7 @@ public class LocationConsumer {
     private final LocationWebSocketHandler webSocketHandler;
     private final RedisTemplate<String, Object> redisTemplate;
     private final ObjectMapper mapper = new ObjectMapper();
+    private static final double EPSILON = 0.000001;
 
     public LocationConsumer(TrackingService trackingService,
                             LocationWebSocketHandler webSocketHandler,
@@ -27,6 +28,9 @@ public class LocationConsumer {
 
     @KafkaListener(topics = "location-topic", groupId = "tracking-group")
     public void consume(LocationUpdate update) throws Exception {
+        if (update.getDriverId() == null) {
+            update.setDriverId("driver-" + (update.getOrderId() != null ? update.getOrderId() : "default"));
+        }
 
         System.out.println("🔥 Kafka received: " + update.getDriverId());
 
@@ -36,8 +40,8 @@ public class LocationConsumer {
                 .get("drivers", update.getDriverId());
 
         if (last != null &&
-            last.getLat() == update.getLat() &&
-            last.getLng() == update.getLng()) {
+            Math.abs(last.getLat() - update.getLat()) < EPSILON &&
+            Math.abs(last.getLng() - update.getLng()) < EPSILON) {
             return;
         }
 

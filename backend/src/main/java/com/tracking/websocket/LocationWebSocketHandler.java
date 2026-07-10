@@ -8,9 +8,8 @@ import org.springframework.web.socket.handler.TextWebSocketHandler;
 
 import java.util.List;
 import java.util.Map;
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 @Component
 public class LocationWebSocketHandler extends TextWebSocketHandler {
@@ -26,9 +25,9 @@ public class LocationWebSocketHandler extends TextWebSocketHandler {
         String path = session.getUri().getPath(); // /ws/location/101
         String orderId = path.substring(path.lastIndexOf("/") + 1);
 
-        // 🔥 FIX 3: thread-safe list
+        // Thread-safe list that allows concurrent iteration
         orderSessions
-            .computeIfAbsent(orderId, k -> Collections.synchronizedList(new ArrayList<>()))
+            .computeIfAbsent(orderId, k -> new CopyOnWriteArrayList<>())
             .add(session);
 
         System.out.println("✅ WebSocket connected for order: " + orderId);
@@ -42,17 +41,14 @@ public class LocationWebSocketHandler extends TextWebSocketHandler {
         System.out.println("❌ WebSocket disconnected");
     }
 
-    // 🔥 FIX 1: synchronized sending
     public void broadcast(String orderId, String message) {
 
         List<WebSocketSession> sessions = orderSessions.get(orderId);
 
         if (sessions != null) {
             for (WebSocketSession session : sessions) {
-
                 if (session.isOpen()) {
                     try {
-                        // 🔥 CRITICAL: prevent concurrent writes
                         synchronized (session) {
                             session.sendMessage(new TextMessage(message));
                         }
