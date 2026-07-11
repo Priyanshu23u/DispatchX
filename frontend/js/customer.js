@@ -40,7 +40,7 @@ async function trackOrder() {
     // create + assign
     const orderId = "ORD" + Date.now();
     const res = await fetch(
-      `${BACKEND_URL}/order/create?orderId=${orderId}&lat=${c.lat}&lng=${c.lng}`,
+      `${BACKEND_URL}/order/create?orderId=${orderId}&pickupLat=${c.lat + 0.01}&pickupLng=${c.lng + 0.01}&deliveryLat=${c.lat}&deliveryLng=${c.lng}`,
       { method: "POST" }
     );
     const order = await res.json();
