@@ -1,5 +1,6 @@
 package com.tracking.websocket;
 
+import org.springframework.data.redis.core.RedisTemplate;
 import org.springframework.stereotype.Component;
 import org.springframework.web.socket.TextMessage;
 import org.springframework.web.socket.WebSocketSession;
@@ -14,8 +15,13 @@ import java.util.concurrent.CopyOnWriteArrayList;
 @Component
 public class LocationWebSocketHandler extends TextWebSocketHandler {
 
+    private final RedisTemplate<String, Object> redisTemplate;
     // orderId → list of sessions (thread-safe map)
     private final Map<String, List<WebSocketSession>> orderSessions = new ConcurrentHashMap<>();
+
+    public LocationWebSocketHandler(RedisTemplate<String, Object> redisTemplate) {
+        this.redisTemplate = redisTemplate;
+    }
 
     @Override
     public void afterConnectionEstablished(WebSocketSession session) {
@@ -30,7 +36,7 @@ public class LocationWebSocketHandler extends TextWebSocketHandler {
             .computeIfAbsent(orderId, k -> new CopyOnWriteArrayList<>())
             .add(session);
 
-        System.out.println("✅ WebSocket connected for order: " + orderId);
+        System.out.println("✅ WebSocket connected locally for order: " + orderId);
     }
 
     @Override
@@ -38,11 +44,25 @@ public class LocationWebSocketHandler extends TextWebSocketHandler {
 
         orderSessions.values().forEach(list -> list.remove(session));
 
-        System.out.println("❌ WebSocket disconnected");
+        System.out.println("❌ WebSocket disconnected locally");
     }
 
+    /**
+     * Publishes the message to the global Redis Pub/Sub topic.
+     * This distributes the update horizontally across all running replicas.
+     */
     public void broadcast(String orderId, String message) {
+        try {
+            redisTemplate.convertAndSend("order-locations", message);
+        } catch (Exception e) {
+            System.err.println("[WEBSOCKET-PUB] Failed to publish to Redis Pub/Sub: " + e.getMessage());
+        }
+    }
 
+    /**
+     * Broadcasts the message directly to the local WebSocket clients connected to THIS instance.
+     */
+    public void broadcastLocal(String orderId, String message) {
         List<WebSocketSession> sessions = orderSessions.get(orderId);
 
         if (sessions != null) {

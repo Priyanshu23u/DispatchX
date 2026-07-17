@@ -1,19 +1,68 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>Driver Panel</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Driver Dispatch Panel | DispatchX</title>
+
+    <!-- Premium Stylesheet -->
     <link rel="stylesheet" href="css/styles.css">
 </head>
-
 <body>
 
-<h2>🚗 Driver Panel</h2>
+<div class="container" style="max-width: 600px; padding-top: 4rem;">
+    <header>
+        <h1>🏍️ Driver Dispatch Panel <span class="live-indicator"></span></h1>
+    </header>
 
-<input type="text" id="orderId" placeholder="Enter Order ID (101)">
-<button onclick="startDriving()">Start Driving</button>
+    <div class="glass-card">
+        <h3 style="margin-bottom: 0.75rem; font-weight: 600;">Manual Drive Simulator</h3>
+        <p style="margin-bottom: 1.5rem; color: var(--text-secondary); font-size: 0.95rem;">
+            Simulate a manual GPS transmitter. This page captures your device's geolocation and broadcasts updates to the customer for a specified Order ID.
+        </p>
 
-<p id="status"></p>
+        <div class="input-group">
+            <input type="text" id="orderId" class="input-control" placeholder="Enter Order ID (e.g. ORD123456)">
+            <button class="btn-primary" onclick="startDriving()">🚀 Start Transmitting</button>
+        </div>
 
+        <div id="status-card" class="telemetry-container" style="display: none; margin-top: 1.5rem;">
+            <div class="telemetry-row">
+                <div class="telemetry-icon">📡</div>
+                <div class="telemetry-details">
+                    <span class="telemetry-label">Transmitter Status</span>
+                    <span class="telemetry-value" id="status" style="color: var(--accent-green);">Broadcasting GPS...</span>
+                </div>
+            </div>
+
+            <div class="telemetry-row" style="margin-top: 1rem;">
+                <div class="telemetry-icon">📍</div>
+                <div class="telemetry-details">
+                    <span class="telemetry-label">Last Broadcast Coordinates</span>
+                    <span class="telemetry-value" id="coordinates" style="font-size: 1rem; font-family: monospace;">Waiting for lock...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+    // Simple inline toast utility for the driver panel
+    function showToast(message, type = 'info') {
+        const container = document.getElementById('toast-container');
+        const toast = document.createElement('div');
+        toast.className = `toast-custom ${type === 'success' ? 'success' : ''}`;
+        toast.innerHTML = `<span>📡</span> <div style="font-weight: 500;">${message}</div>`;
+        container.appendChild(toast);
+        setTimeout(() => toast.classList.add('show'), 100);
+        setTimeout(() => {
+            toast.classList.remove('show');
+            setTimeout(() => toast.remove(), 4500);
+        }, 4500);
+    }
+</script>
 <script src="js/driver.js"></script>
 
 </body>

@@ -43,4 +43,15 @@ public class RedisConfig {
 
         return template;
     }
+
+    @Bean
+    public org.springframework.data.redis.listener.RedisMessageListenerContainer redisContainer(
+            LettuceConnectionFactory connectionFactory,
+            com.tracking.websocket.RedisLocationSubscriber subscriber) {
+        org.springframework.data.redis.listener.RedisMessageListenerContainer container = 
+                new org.springframework.data.redis.listener.RedisMessageListenerContainer();
+        container.setConnectionFactory(connectionFactory);
+        container.addMessageListener(subscriber, new org.springframework.data.redis.listener.ChannelTopic("order-locations"));
+        return container;
+    }
 }

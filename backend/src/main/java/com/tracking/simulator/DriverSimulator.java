@@ -5,6 +5,9 @@ import com.tracking.model.DriverRoute;
 import com.tracking.model.LocationPoint;
 import com.tracking.model.LocationUpdate;
 import com.tracking.service.TrackingService;
+import com.tracking.service.OrderService;
+import com.tracking.model.OrderStatus;
+import com.tracking.model.DriverState;
 import com.tracking.websocket.LocationWebSocketHandler;
 import jakarta.annotation.PostConstruct;
 import com.tracking.service.DeliveryHistoryService;
@@ -23,12 +26,14 @@ public class DriverSimulator {
     private final LocationWebSocketHandler webSocketHandler;
     private final ObjectMapper objectMapper;
     private final DeliveryHistoryService deliveryHistoryService;
+    private final OrderService orderService;
 
     public DriverSimulator(
             TrackingService trackingService,
             DriverSimulationManager simulationManager,
             LocationWebSocketHandler webSocketHandler,
             DeliveryHistoryService deliveryHistoryService,
+            OrderService orderService,
             ObjectMapper objectMapper) {
 
         this.trackingService = trackingService;
@@ -36,6 +41,7 @@ public class DriverSimulator {
         this.webSocketHandler = webSocketHandler;
         this.objectMapper = objectMapper;
         this.deliveryHistoryService = deliveryHistoryService;
+        this.orderService = orderService;
     }   
 
     @PostConstruct
@@ -75,6 +81,32 @@ public class DriverSimulator {
                 trackingService.releaseDriver(route.getDriverId());
                 deliveryHistoryService.saveCompletedDelivery(route.getOrderId(), route.getDriverId(), task);
                 
+                // Update Order Status in Database
+                try {
+                    orderService.updateStatus(route.getOrderId(), OrderStatus.DELIVERED);
+                } catch (Exception e) {
+                    System.err.println("[SIMULATOR] Failed to update order status to DELIVERED: " + e.getMessage());
+                }
+
+                // Broadcast final location update with DELIVERED state
+                try {
+                    LocationUpdate update = new LocationUpdate();
+                    update.setOrderId(route.getOrderId());
+                    update.setDriverId(route.getDriverId());
+                    update.setDriverState(DriverState.DELIVERED);
+                    
+                    if (!route.getPoints().isEmpty()) {
+                        LocationPoint lastPoint = route.getPoints().get(route.getPoints().size() - 1);
+                        update.setLat(lastPoint.getLatitude());
+                        update.setLng(lastPoint.getLongitude());
+                    }
+                    
+                    String json = objectMapper.writeValueAsString(update);
+                    webSocketHandler.broadcast(route.getOrderId(), json);
+                } catch (Exception e) {
+                    System.err.println("[SIMULATOR] Failed to broadcast final DELIVERED state: " + e.getMessage());
+                }
+
                 System.out.println("[SIMULATOR] Delivery completed : " + route.getOrderId());
                 completedOrderIds.add(route.getOrderId());
                 continue;
@@ -92,6 +124,7 @@ public class DriverSimulator {
             update.setDriverId(route.getDriverId());
             update.setLat(point.getLatitude());
             update.setLng(point.getLongitude());
+            update.setDriverState(DriverState.DELIVERING);
 
             trackingService.updateLocation(update);
             deliveryHistoryService.saveRoutePoint(route.getOrderId(), point.getLatitude(), point.getLongitude());
